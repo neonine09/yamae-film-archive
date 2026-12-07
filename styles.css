@@ -397,3 +397,11 @@ footer{justify-content:space-between;gap:35px;border-top:1px solid var(--line);p
   font-size: 10px;
   font-weight: 700;
 }
+.series-picker { margin: 0 0 22px; }
+.series-picker > p { margin: 0 0 11px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.series-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.series-button { border: 1px solid var(--line); border-radius: 999px; padding: 10px 15px; background: #101620; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; transition: background .18s, border-color .18s; }
+.series-button:hover { border-color: var(--accent); color: var(--text); }
+.series-button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.series-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 620px) { .series-filters { gap: 6px; } .series-button { padding: 10px 12px; font-size: 11px; } }

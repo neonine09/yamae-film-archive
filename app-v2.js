@@ -45,7 +45,17 @@
     day: "2-digit",
   });
 
-  let state = { sort: "desc", query: "", visible: 0, filtered: [] };
+  const seriesDefinitions = [
+    { id: "lete", label: "레테", matches: (text) => /레테/.test(text) && !/가을 사무라이/.test(text) },
+    { id: "nightfall", label: "나이트폴 클럽", matches: (text) => /나이트폴\s*클럽/.test(text) },
+    { id: "samurai", label: "가을 사무라이", matches: (text) => /가을\s*사무라이/.test(text) },
+    { id: "pistol", label: "권총전", matches: (text) => /권총전/.test(text) },
+    { id: "underwater", label: "수중전", matches: (text) => /수중전/.test(text) },
+    { id: "infinity", label: "무한성편", matches: (text) => /무한성편/.test(text) },
+    { id: "forest", label: "숲속전", matches: (text) => /숲속전/.test(text) },
+  ];
+  const seriesFilters = document.querySelector("#series-filters");
+  let state = { sort: "desc", query: "", series: "all", visible: 0, filtered: [] };
   let activePost = null;
   let blobUrl = "";
   let videoRequest = null;
@@ -132,6 +142,8 @@
   function filteredPosts() {
     const q = state.query.trim().toLowerCase();
     let result = posts.filter((post) => {
+      const series = seriesDefinitions.find((item) => item.id === state.series);
+      if (series && !series.matches(captionFor(post))) return false;
       if (!q) return true;
       return [postNumber(post), String(post.number), post.code, post.date.slice(0, 10), captionFor(post)]
         .some((value) => value.toLowerCase().includes(q));
@@ -344,11 +356,37 @@
   }
 
   function applyControls() {
+    updateSeriesButtons();
     state.filtered = filteredPosts();
     sortLabel.textContent = state.sort === "asc" ? "오래된 순"
       : state.sort === "views" ? "조회수 높은 순" : "최신 순";
     render(true);
   }
+
+  function updateSeriesButtons() {
+    if (!seriesFilters) return;
+    const groups = [{ id: "all", label: "전체", count: posts.length },
+      ...seriesDefinitions.map((series) => ({ ...series,
+        count: posts.filter((post) => series.matches(captionFor(post))).length,
+      })).filter((series) => series.count > 0)];
+    seriesFilters.replaceChildren(...groups.map((series) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "series-button";
+      button.dataset.series = series.id;
+      button.setAttribute("aria-pressed", String(state.series === series.id));
+      button.textContent = `${series.label} · ${series.count}`;
+      return button;
+    }));
+  }
+
+  seriesFilters?.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-series]");
+    if (!button) return;
+    state.series = button.dataset.series;
+    applyControls();
+    seriesFilters.querySelector(`[data-series="${state.series}"]`)?.focus({ preventScroll: true });
+  });
 
   document.querySelectorAll("[data-sort]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -406,6 +444,7 @@
   window.addEventListener("scroll", () => backToTop.classList.toggle("is-visible", window.scrollY > 700), { passive: true });
 
   updateStats();
+  updateSeriesButtons();
   state.filtered = filteredPosts();
   render();
 
@@ -417,7 +456,7 @@
         if (post) post.caption = decodeEntities(item.description || "");
       });
       applyTileCaptions();
-      if (state.query) applyControls();
+      applyControls();
       if (activePost) updateModalDetails(activePost);
     })
     .catch(() => {});
